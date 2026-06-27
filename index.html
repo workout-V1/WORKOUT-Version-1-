@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fitness Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<!-- ============================================================
+     GLOBAL STYLES
+     ============================================================ -->
+<style>
+/* ── Reset & base ──────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:         #0a0c0f;
+  --surface:    #111418;
+  --surface2:   #191d24;
+  --border:     rgba(255,255,255,.07);
+  --green:      #22d47a;
+  --green-dim:  #16a358;
+  --green-glow: rgba(34,212,122,.18);
+  --text:       #e8edf2;
+  --muted:      #6b7585;
+  --danger:     #f05454;
+  --gold:       #f5c842;
+  --radius:     14px;
+  --radius-sm:  8px;
+  --mono:       'DM Mono', monospace;
+  --sans:       'Space Grotesk', sans-serif;
+  --nav-h:      64px;
+  --transition: .22s cubic-bezier(.4,0,.2,1);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 999px; }
+
+/* ── Utility ────────────────────────────────────────────────── */
+.hidden   { display: none !important; }
+.sr-only  { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+/* ── Glass card ─────────────────────────────────────────────── */
+.glass {
+  background: rgba(17,20,24,.7);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* ── Buttons ────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: var(--sans); font-size: .875rem; font-weight: 600; letter-spacing: .01em;
+  border: none; border-radius: var(--radius-sm); cursor: pointer;
+  padding: 10px 20px; transition: var(--transition); white-space: nowrap;
+}
+.btn-primary {
+  background: var(--green); color: #000;
+  box-shadow: 0 0 24px var(--green-glow);
+}
+.btn-primary:hover {
+  background: #2fffaa;
+  box-shadow: 0 0 36px rgba(34,212,122,.35);
+  transform: translateY(-1px);
+}
+.btn-ghost {
+  background: var(--surface2); color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { background: var(--surface); border-color: var(--green); color: var(--green); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: #ff6b6b; transform: translateY(-1px); }
+.btn-lg { padding: 14px 32px; font-size: 1rem; border-radius: var(--radius); }
+
+/* ── Nav ─────────────────────────────────────────────────────── */
+#nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: var(--nav-h);
+  background: rgba(10,12,15,.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+}
+
+.nav-logo {
+  font-size: 1.25rem; font-weight: 700; letter-spacing: .08em;
+  color: var(--green); text-transform: uppercase;
+}
+.nav-logo span { color: var(--text); }
+
+.nav-links {
+  display: flex; gap: 4px;
+  list-style: none;
+}
+.nav-links button {
+  background: none; border: none; color: var(--muted); font-family: var(--sans);
+  font-size: .85rem; font-weight: 500; padding: 7px 14px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: var(--transition);
+}
+.nav-links button:hover { color: var(--text); background: var(--surface2); }
+.nav-links button.active { color: var(--green); background: var(--green-glow); }
+
+.nav-streak {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 6px 12px;
+  font-size: .85rem; font-weight: 600;
+}
+.streak-fire { font-size: 1rem; }
+
+/* ── Pages ───────────────────────────────────────────────────── */
+.page { display: none; padding-top: var(--nav-h); min-height: 100vh; }
+.page.active { display: block; }
+
+/* ── Fade-in animation ─────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp .45s var(--transition) both; }
+.fade-up-d1 { animation-delay: .08s; }
+.fade-up-d2 { animation-delay: .16s; }
+.fade-up-d3 { animation-delay: .24s; }
+.fade-up-d4 { animation-delay: .32s; }
+
+/* ============================================================
+   LANDING PAGE
+   ============================================================ */
+#page-landing {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center;
+  min-height: 100vh; padding: calc(var(--nav-h) + 48px) 24px 80px;
+  position: relative; overflow: hidden;
+}
+
+/* Ambient glow blobs */
+#page-landing::before,
+#page-landing::after {
+  content: ''; position: absolute; border-radius: 50%; pointer-events: none;
+  filter: blur(80px); opacity: .25;
+}
+#page-landing::before {
+  width: 520px; height: 520px; background: var(--green);
+  top: 10%; left: -10%;
+}
+#page-landing::after {
+  width: 400px; height: 400px; background: #2266ff;
+  bottom: 5%; right: -8%;
+}
+
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--green-glow); border: 1px solid rgba(34,212,122,.3);
+  border-radius: 999px; padding: 5px 14px; margin-bottom: 28px;
+  font-size: .78rem; font-weight: 600; color: var(--green); letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.hero-title {
+  font-size: clamp(2.8rem, 8vw, 6rem);
+  font-weight: 700; line-height: 1.05; letter-spacing: -.02em;
+  margin-bottom: 24px;
+}
+.hero-title .accent { color: var(--green); }
+
+.hero-sub {
+  font-size: clamp(1rem, 2.5vw, 1.2rem);
+  color: var(--muted); max-width: 520px; line-height: 1.6;
+  margin: 0 auto 40px;
+}
+
+.hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+.hero-stats {
+  display: flex; gap: 48px; margin-top: 72px;
+  justify-content: center; flex-wrap: wrap;
+}
+.hero-stat-item { text-align: center; }
+.hero-stat-num {
+  font-size: 2.2rem; font-weight: 700; color: var(--green);
+  font-family: var(--mono);
+}
+.hero-stat-label { font-size: .78rem; color: var(--muted); margin-top: 4px; letter-spacing: .06em; text-transform: uppercase; }
+
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
+#page-dashboard { padding: calc(var(--nav-h) + 32px) 24px 80px; max-width: 1200px; margin: 0 auto; }
+
+.page-title {
+  font-size: 1.6rem; font-weight: 700; margin-bottom: 8px;
+}
+.page-sub { color: var(--muted); font-size: .9rem; margin-bottom: 32px; }
+
+/* Stat cards row */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px; margin-bottom: 28px;
+}
+
+.stat-card {
+  padding: 24px; position: relative; overflow: hidden;
+}
+.stat-card::after {
+  content: ''; position: absolute; inset: 0; border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--green-glow) 0%, transparent 60%);
+  opacity: 0; transition: var(--transition);
+}
+.stat-card:hover::after { opacity: 1; }
+
+.stat-icon {
+  font-size: 1.5rem; margin-bottom: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 10px;
+  background: var(--surface2);
+}
+.stat-value {
+  font-size: 2rem; font-weight: 700; font-family: var(--mono);
+  color: var(--green);
+}
+.stat-label { font-size: .8rem; color: var(--muted); margin-top: 4px; letter-spacing: .04em; text-transform: uppercase; }
+
+/* XP bar */
+.xp-card { padding: 24px; margin-bottom: 28px; }
+.xp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.xp-level {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--green-glow); border-radius: var(--radius-sm);
+  padding: 4px 12px; font-size: .85rem; font-weight: 700; color: var(--green);
+}
+.xp-to-next { font-size: .8rem; color: var(--muted); }
+.xp-bar-bg {
+  height: 10px; background: var(--surface2); border-radius: 999px; overflow: hidden;
+}
+.xp-bar-fill {
+  height: 100%; background: linear-gradient(90deg, var(--green-dim), var(--green));
+  border-radius: 999px; transition: width .8s cubic-bezier(.4,0,.2,1);
+  box-shadow: 0 0 10px var(--green-glow);
+}
+
+/* ── Workout timer ───────────────────────────────────────────── */
+.timer-section { margin-bottom: 28px; }
+.timer-card { padding: 32px; text-align: center; }
+.timer-label {
+  font-size: .78rem; color: var(--muted); letter-spacing: .1em;
+  text-transform: uppercase; margin-bottom: 12px;
+}
+.timer-display {
+  font-family: var(--mono); font-size: clamp(3rem, 8vw, 5rem);
+  font-weight: 500; color: var(--green); letter-spacing: .05em;
+  text-shadow: 0 0 40px var(--green-glow);
+  transition: var(--transition);
+}
+.timer-display.running { color: #2fffaa; }
+.timer-controls { display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+.timer-status {
+  font-size: .82rem; color: var(--muted); margin-top: 16px;
+  min-height: 20px;
+}
+.timer-status.active { color: var(--green); }
+
+/* ── Weekly calendar ─────────────────────────────────────────── */
+.calendar-card { padding: 24px; margin-bottom: 28px; }
+.calendar-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 16px;
+}
+.cal-day {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 12px 6px; border-radius: var(--radius-sm);
+  background: var(--surface2); transition: var(--transition);
+}
+.cal-day.completed { background: var(--green-glow); border: 1px solid rgba(34,212,122,.3); }
+.cal-day.today { border: 1px solid var(--green); }
+.cal-day-name { font-size: .65rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.cal-day-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--surface); display: flex; align-items: center; justify-content: center;
+  font-size: .75rem; font-weight: 600;
+}
+.cal-day.completed .cal-day-dot { background: var(--green); color: #000; }
+
+/* ── Dashboard bottom grid ───────────────────────────────────── */
+.bottom-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+}
+@media (max-width: 700px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+/* ============================================================
+   WORKOUT PLANNER
+   ============================================================ */
+#page-planner { padding: calc(var(--nav-h) + 32px) 24px 80px; max-width: 800px; margin: 0 auto; }
+
+.add-workout-form {
+  display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap;
+}
+.input-field {
+  flex: 1; min-width: 160px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: var(--sans); font-size: .9rem; padding: 10px 14px;
+  outline: none; transition: var(--transition);
+}
+.input-field:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-glow); }
+.input-field::placeholder { color: var(--muted); }
+
+select.input-field option { background: var(--surface2); }
+
+.workout-list { display: flex; flex-direction: column; gap: 10px; }
+.workout-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 20px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--border);
+  transition: var(--transition);
+}
+.workout-item:hover { border-color: rgba(34,212,122,.2); }
+.workout-item.done {
+  opacity: .55;
+  background: var(--surface2);
+}
+.workout-item.done .workout-name { text-decoration: line-through; color: var(--muted); }
+
+.workout-check {
+  width: 24px; height: 24px; border-radius: 6px;
+  border: 2px solid var(--muted); background: none;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: var(--transition); flex-shrink: 0;
+}
+.workout-check.checked {
+  background: var(--green); border-color: var(--green);
+  color: #000; font-weight: 700;
+}
+
+.workout-info { flex: 1; }
+.workout-name { font-weight: 600; font-size: .95rem; }
+.workout-meta { font-size: .78rem; color: var(--muted); margin-top: 3px; }
+.workout-tag {
+  font-size: .72rem; font-weight: 600; padding: 3px 8px; border-radius: 4px;
+  background: var(--surface2); color: var(--muted);
+}
+.workout-tag.strength { background: rgba(90,160,255,.15); color: #6eb4ff; }
+.workout-tag.cardio   { background: rgba(255,120,50,.15);  color: #ff9a5c; }
+.workout-tag.hiit     { background: rgba(200,50,255,.15);  color: #cf6ef5; }
+.workout-tag.yoga     { background: rgba(34,212,122,.15);  color: var(--green); }
+.workout-tag.flexibility { background: rgba(245,200,66,.15); color: var(--gold); }
+
+.workout-delete {
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 1.1rem; padding: 4px; border-radius: 4px; transition: var(--transition);
+  line-height: 1;
+}
+.workout-delete:hover { color: var(--danger); }
+
+.empty-state {
+  text-align: center; padding: 60px 24px; color: var(--muted);
+}
+.empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+.empty-text { font-size: .95rem; }
+
+/* ============================================================
+   ACHIEVEMENTS
+   ============================================================ */
+#page-achievements { padding: calc(var(--nav-h) + 32px) 24px 80px; max-width: 1000px; margin: 0 auto; }
+
+.badge-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px;
+  margin-top: 24px;
+}
+.badge-card {
+  padding: 28px 20px; text-align: center; position: relative; overflow: hidden;
+  transition: var(--transition);
+}
+.badge-card.locked { opacity: .45; filter: grayscale(.8); }
+.badge-card:not(.locked):hover { transform: translateY(-3px); border-color: var(--green); }
+
+.badge-icon { font-size: 2.8rem; margin-bottom: 12px; display: block; }
+.badge-name { font-weight: 700; font-size: 1rem; margin-bottom: 6px; }
+.badge-desc { font-size: .78rem; color: var(--muted); line-height: 1.5; }
+.badge-earned {
+  position: absolute; top: 10px; right: 10px;
+  background: var(--green); color: #000; font-size: .6rem; font-weight: 700;
+  padding: 2px 6px; border-radius: 4px; letter-spacing: .05em; text-transform: uppercase;
+}
+
+/* ============================================================
+   STATISTICS
+   ============================================================ */
+#page-stats { padding: calc(var(--nav-h) + 32px) 24px 80px; max-width: 900px; margin: 0 auto; }
+
+.stat-row {
+  display: flex; align-items: center; gap: 16px; margin-bottom: 20px;
+}
+.stat-row-label { min-width: 140px; font-size: .85rem; color: var(--muted); }
+.stat-row-bar { flex: 1; height: 8px; background: var(--surface2); border-radius: 999px; overflow: hidden; }
+.stat-row-fill {
+  height: 100%; border-radius: 999px; transition: width 1s cubic-bezier(.4,0,.2,1);
+}
+.fill-green  { background: linear-gradient(90deg, var(--green-dim), var(--green)); }
+.fill-blue   { background: linear-gradient(90deg, #1a6fff, #60b0ff); }
+.fill-orange { background: linear-gradient(90deg, #c45000, #ff8a00); }
+.fill-purple { background: linear-gradient(90deg, #8b00ff, #c97fff); }
+.fill-gold   { background: linear-gradient(90deg, #c89500, var(--gold)); }
+.stat-row-val { min-width: 50px; text-align: right; font-family: var(--mono); font-size: .85rem; font-weight: 500; color: var(--text); }
+
+.stats-section-title {
+  font-size: 1rem; font-weight: 600; color: var(--muted); letter-spacing: .06em;
+  text-transform: uppercase; margin: 32px 0 16px;
+}
+
+.weekly-chart {
+  display: flex; align-items: flex-end; gap: 8px; height: 120px; margin-top: 16px;
+  padding: 0 4px;
+}
+.chart-bar-wrap {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.chart-bar {
+  width: 100%; background: var(--surface2); border-radius: 4px 4px 0 0;
+  transition: height .6s cubic-bezier(.4,0,.2,1), background .3s;
+  position: relative; cursor: default;
+}
+.chart-bar.active { background: var(--green); box-shadow: 0 0 12px var(--green-glow); }
+.chart-bar-label { font-size: .68rem; color: var(--muted); }
+
+/* ============================================================
+   TOAST NOTIFICATION
+   ============================================================ */
+#toast-container {
+  position: fixed; bottom: 28px; right: 24px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.toast {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px 18px;
+  font-size: .875rem; font-weight: 500; max-width: 320px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  animation: slideIn .3s ease both;
+  display: flex; align-items: center; gap: 10px;
+}
+.toast.success { border-color: rgba(34,212,122,.4); }
+.toast.success .toast-icon { color: var(--green); }
+.toast.info    { border-color: rgba(96,176,255,.4); }
+.toast.info    .toast-icon { color: #60b0ff; }
+
+@keyframes slideIn {
+  from { transform: translateX(110%); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+@keyframes slideOut {
+  from { transform: translateX(0);    opacity: 1; }
+  to   { transform: translateX(110%); opacity: 0; }
+}
+.toast.removing { animation: slideOut .3s ease both; }
+
+/* ============================================================
+   SECTION HEADINGS (shared)
+   ============================================================ */
+.section-heading {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 0;
+}
+.section-title { font-size: 1rem; font-weight: 600; }
+.section-action { font-size: .8rem; color: var(--muted); cursor: pointer; }
+.section-action:hover { color: var(--green); }
+
+/* ============================================================
+   MOBILE RESPONSIVE
+   ============================================================ */
+@media (max-width: 600px) {
+  #nav { padding: 0 16px; }
+  .nav-logo { font-size: 1.1rem; }
+  .nav-links button { padding: 6px 10px; font-size: .78rem; }
+  #page-dashboard,
+  #page-planner,
+  #page-achievements,
+  #page-stats { padding: calc(var(--nav-h) + 20px) 14px 80px; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .hero-stats { gap: 28px; }
+  .cal-day-name { font-size: .58rem; }
+}
+
+/* ============================================================
+   WORKOUT ACTIVE PULSE
+   ============================================================ */
+@keyframes pulse-ring {
+  0%   { box-shadow: 0 0 0 0   var(--green-glow); }
+  70%  { box-shadow: 0 0 0 20px rgba(34,212,122,0); }
+  100% { box-shadow: 0 0 0 0   rgba(34,212,122,0); }
+}
+.timer-display.running { animation: pulse-ring 2s infinite; border-radius: 12px; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAV
+     ============================================================ -->
+<nav id="nav">
+  <div class="nav-logo">Fitness<span> Tracker</span></div>
+  <ul class="nav-links">
+    <li><button onclick="showPage('landing')" id="nav-landing">Home</button></li>
+    <li><button onclick="showPage('dashboard')" id="nav-dashboard">Dashboard</button></li>
+    <li><button onclick="showPage('planner')" id="nav-planner">Planner</button></li>
+    <li><button onclick="showPage('achievements')" id="nav-achievements">Badges</button></li>
+    <li><button onclick="showPage('stats')" id="nav-stats">Stats</button></li>
+  </ul>
+  <div class="nav-streak" title="Current streak">
+    <span class="streak-fire">🔥</span>
+    <span id="nav-streak-count">0</span>
+  </div>
+</nav>
+
+<!-- ============================================================
+     LANDING PAGE
+     ============================================================ -->
+<section id="page-landing" class="page active">
+  <div class="hero-eyebrow">⚡ Performance Tracking Evolved</div>
+  <h1 class="hero-title fade-up">
+    Train Hard.<br><span class="accent">Track Smarter.</span>
+  </h1>
+  <p class="hero-sub fade-up fade-up-d1">
+    Turn every rep, every set, every drop of sweat into a streak worth protecting. Build the habit. Break the limits.
+  </p>
+  <div class="hero-cta fade-up fade-up-d2">
+    <button class="btn btn-primary btn-lg" onclick="showPage('dashboard')">Start Training →</button>
+    <button class="btn btn-ghost btn-lg" onclick="showPage('planner')">Plan Workout</button>
+  </div>
+  <div class="hero-stats fade-up fade-up-d3">
+    <div class="hero-stat-item">
+      <div class="hero-stat-num" id="hero-workouts">0</div>
+      <div class="hero-stat-label">Total Workouts</div>
+    </div>
+    <div class="hero-stat-item">
+      <div class="hero-stat-num" id="hero-streak">0</div>
+      <div class="hero-stat-label">Day Streak</div>
+    </div>
+    <div class="hero-stat-item">
+      <div class="hero-stat-num" id="hero-time">0m</div>
+      <div class="hero-stat-label">Minutes Logged</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     DASHBOARD
+     ============================================================ -->
+<section id="page-dashboard" class="page">
+  <div class="page-title fade-up">Dashboard</div>
+  <p class="page-sub fade-up fade-up-d1" id="greeting">Good going — keep the streak alive.</p>
+
+  <!-- Stat cards -->
+  <div class="stat-grid fade-up fade-up-d1">
+    <div class="stat-card glass">
+      <div class="stat-icon">🔥</div>
+      <div class="stat-value" id="dash-streak">0</div>
+      <div class="stat-label">Day Streak</div>
+    </div>
+    <div class="stat-card glass">
+      <div class="stat-icon">💪</div>
+      <div class="stat-value" id="dash-total">0</div>
+      <div class="stat-label">Total Workouts</div>
+    </div>
+    <div class="stat-card glass">
+      <div class="stat-icon">⏱</div>
+      <div class="stat-value" id="dash-time">0m</div>
+      <div class="stat-label">Total Time</div>
+    </div>
+    <div class="stat-card glass">
+      <div class="stat-icon">⚡</div>
+      <div class="stat-value" id="dash-level">Lv 1</div>
+      <div class="stat-label">Current Level</div>
+    </div>
+  </div>
+
+  <!-- XP bar -->
+  <div class="xp-card glass fade-up fade-up-d2">
+    <div class="xp-header">
+      <span class="xp-level" id="xp-label">Level 1 — Rookie</span>
+      <span class="xp-to-next" id="xp-to-next">0 / 100 XP</span>
+    </div>
+    <div class="xp-bar-bg">
+      <div class="xp-bar-fill" id="xp-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Timer -->
+  <div class="timer-section fade-up fade-up-d2">
+    <div class="timer-card glass">
+      <div class="timer-label">Workout Timer</div>
+      <div class="timer-display" id="timer-display">00:00:00</div>
+      <div class="timer-controls">
+        <button class="btn btn-primary btn-lg" id="btn-start" onclick="startWorkout()">▶ Start Workout</button>
+        <button class="btn btn-danger btn-lg hidden" id="btn-end" onclick="endWorkout()">■ End Workout</button>
+      </div>
+      <p class="timer-status" id="timer-status">Ready to train. Hit Start when you are.</p>
+    </div>
+  </div>
+
+  <!-- Weekly calendar -->
+  <div class="calendar-card glass fade-up fade-up-d3">
+    <div class="section-heading">
+      <span class="section-title">This Week</span>
+      <span class="section-action">Completed days highlighted</span>
+    </div>
+    <div class="calendar-grid" id="calendar-grid"></div>
+  </div>
+
+  <!-- Bottom grid: Recent / Quick add -->
+  <div class="bottom-grid fade-up fade-up-d4">
+    <div class="glass" style="padding:24px">
+      <div class="section-heading" style="margin-bottom:16px">
+        <span class="section-title">Recent Activity</span>
+      </div>
+      <div id="recent-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+    <div class="glass" style="padding:24px">
+      <div class="section-heading" style="margin-bottom:16px">
+        <span class="section-title">Quick Stats</span>
+      </div>
+      <div id="quick-stats"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     WORKOUT PLANNER
+     ============================================================ -->
+<section id="page-planner" class="page">
+  <div class="page-title fade-up">Workout Planner</div>
+  <p class="page-sub fade-up fade-up-d1">Plan your sessions, tick them off as you go.</p>
+
+  <div class="add-workout-form fade-up fade-up-d1">
+    <input class="input-field" id="workout-name-input" placeholder="Exercise name (e.g. Bench Press)" />
+    <input class="input-field" id="workout-sets-input" placeholder="Sets × Reps (e.g. 3×10)" style="max-width:140px"/>
+    <select class="input-field" id="workout-type-select" style="max-width:140px">
+      <option value="strength">Strength</option>
+      <option value="cardio">Cardio</option>
+      <option value="hiit">HIIT</option>
+      <option value="yoga">Yoga</option>
+      <option value="flexibility">Flexibility</option>
+    </select>
+    <button class="btn btn-primary" onclick="addWorkout()">+ Add</button>
+  </div>
+
+  <div class="workout-list" id="workout-list"></div>
+</section>
+
+<!-- ============================================================
+     ACHIEVEMENTS
+     ============================================================ -->
+<section id="page-achievements" class="page">
+  <div class="page-title fade-up">Achievements</div>
+  <p class="page-sub fade-up fade-up-d1">Milestones worth grinding for.</p>
+  <div class="badge-grid fade-up fade-up-d2" id="badge-grid"></div>
+</section>
+
+<!-- ============================================================
+     STATISTICS
+     ============================================================ -->
+<section id="page-stats" class="page">
+  <div class="page-title fade-up">Statistics</div>
+  <p class="page-sub fade-up fade-up-d1">Your progress, visualised.</p>
+
+  <div class="glass fade-up fade-up-d2" style="padding:28px; margin-bottom:20px;">
+    <div class="stats-section-title">Workout Breakdown</div>
+    <div id="stats-breakdown"></div>
+
+    <div class="stats-section-title">Goal Progress</div>
+    <div id="stats-goals"></div>
+
+    <div class="stats-section-title">Last 7 Days</div>
+    <div class="weekly-chart" id="weekly-chart"></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     TOAST CONTAINER
+     ============================================================ -->
+<div id="toast-container"></div>
+
+<!-- ============================================================
+     JAVASCRIPT — STATE, STORAGE, LOGIC, RENDER
+     ============================================================ -->
+<script>
+/* ══════════════════════════════════════════════════════════════
+   1. STATE & STORAGE
+   ══════════════════════════════════════════════════════════════ */
+
+const STORAGE_KEY = 'apex_v1';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+/** Default application state */
+const defaultState = {
+  streak: 0,
+  lastWorkoutDate: null,  // ISO date string "YYYY-MM-DD"
+  totalWorkouts: 0,
+  totalMinutes: 0,
+  xp: 0,
+  completedDates: [],     // array of "YYYY-MM-DD" strings
+  workouts: [],           // planned workout items
+  history: []             // [{date, duration, xpGained}]
+};
+
+let state = { ...defaultState, ...(loadState() || {}) };
+
+/* ══════════════════════════════════════════════════════════════
+   2. TIMER
+   ══════════════════════════════════════════════════════════════ */
+
+let timerInterval = null;
+let timerSeconds  = 0;
+let timerRunning  = false;
+
+function formatTime(s) {
+  const h = String(Math.floor(s / 3600)).padStart(2,'0');
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2,'0');
+  const sec = String(s % 60).padStart(2,'0');
+  return `${h}:${m}:${sec}`;
+}
+
+function startWorkout() {
+  if (timerRunning) return;
+  timerRunning = true;
+  timerSeconds = 0;
+
+  document.getElementById('btn-start').classList.add('hidden');
+  document.getElementById('btn-end').classList.remove('hidden');
+  document.getElementById('timer-display').classList.add('running');
+  document.getElementById('timer-status').textContent = 'Workout in progress — crush it! 💥';
+  document.getElementById('timer-status').classList.add('active');
+
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    document.getElementById('timer-display').textContent = formatTime(timerSeconds);
+  }, 1000);
+}
+
+function endWorkout() {
+  if (!timerRunning) return;
+  timerRunning = false;
+  clearInterval(timerInterval);
+
+  document.getElementById('btn-start').classList.remove('hidden');
+  document.getElementById('btn-end').classList.add('hidden');
+  document.getElementById('timer-display').classList.remove('running');
+
+  const minutes = Math.max(1, Math.floor(timerSeconds / 60));
+  const xpGained = Math.floor(minutes * 2 + Math.random() * 10);
+  const today = todayStr();
+
+  // ── Streak logic (Duolingo-style) ──────────────────────────
+  const last = state.lastWorkoutDate;
+  const yesterday = dateOffset(-1);
+
+  if (last === today) {
+    // Already worked out today — no streak increment, but still count workout
+  } else if (last === yesterday || last === null) {
+    // Consecutive day or first ever
+    state.streak += 1;
+    state.lastWorkoutDate = today;
+  } else {
+    // Missed at least one full day — reset to 1
+    state.streak = 1;
+    state.lastWorkoutDate = today;
+  }
+
+  if (!state.completedDates.includes(today)) {
+    state.completedDates.push(today);
+  }
+
+  state.totalWorkouts += 1;
+  state.totalMinutes  += minutes;
+  state.xp            += xpGained;
+  state.history.unshift({ date: today, duration: minutes, xpGained });
+  if (state.history.length > 30) state.history = state.history.slice(0, 30);
+
+  saveState();
+
+  const statusEl = document.getElementById('timer-status');
+  statusEl.textContent = `Great session! ${formatTime(timerSeconds)} logged — +${xpGained} XP 🏆`;
+  statusEl.classList.add('active');
+
+  document.getElementById('timer-display').textContent = '00:00:00';
+  timerSeconds = 0;
+
+  showToast(`Workout complete! +${xpGained} XP earned`, 'success');
+  renderAll();
+  checkAchievements();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   3. DATE HELPERS
+   ══════════════════════════════════════════════════════════════ */
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function dateOffset(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Returns the ISO string for Monday of this week */
+function weekStart() {
+  const d = new Date();
+  const day = d.getDay(); // 0=Sun
+  const diff = (day === 0) ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff);
+  return d;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   4. XP / LEVEL SYSTEM
+   ══════════════════════════════════════════════════════════════ */
+
+const LEVELS = [
+  { name: 'Rookie',    min: 0    },
+  { name: 'Grinder',  min: 200  },
+  { name: 'Athlete',  min: 500  },
+  { name: 'Beast',    min: 1000 },
+  { name: 'Champion', min: 2000 },
+  { name: 'Legend',   min: 5000 },
+];
+
+function getLevelInfo(xp) {
+  let lvl = 0;
+  for (let i = LEVELS.length - 1; i >= 0; i--) {
+    if (xp >= LEVELS[i].min) { lvl = i; break; }
+  }
+  const current = LEVELS[lvl];
+  const next    = LEVELS[lvl + 1];
+  const xpInLevel = xp - current.min;
+  const xpNeeded  = next ? (next.min - current.min) : xpInLevel;
+  const pct       = next ? Math.min(100, (xpInLevel / xpNeeded) * 100) : 100;
+  return { level: lvl + 1, name: current.name, xpInLevel, xpNeeded, pct, nextName: next?.name };
+}
+
+/* ══════════════════════════════════════════════════════════════
+   5. ACHIEVEMENTS / BADGES
+   ══════════════════════════════════════════════════════════════ */
+
+const BADGES = [
+  { id: 'streak7',   icon: '🔥', name: 'On Fire',       desc: 'Reach a 7-day streak',          check: () => state.streak >= 7    },
+  { id: 'streak30',  icon: '💎', name: 'Diamond Grind', desc: 'Reach a 30-day streak',         check: () => state.streak >= 30   },
+  { id: 'streak100', icon: '🏆', name: 'Century',       desc: 'Reach a 100-day streak',        check: () => state.streak >= 100  },
+  { id: 'streak365', icon: '👑', name: 'Immortal',      desc: 'Reach a 365-day streak',        check: () => state.streak >= 365  },
+  { id: 'w10',       icon: '💪', name: 'Ten Strong',    desc: 'Complete 10 total workouts',     check: () => state.totalWorkouts >= 10  },
+  { id: 'w50',       icon: '⚡', name: 'Electrified',   desc: 'Complete 50 total workouts',     check: () => state.totalWorkouts >= 50  },
+  { id: 'w100',      icon: '🚀', name: 'Launch Mode',   desc: 'Complete 100 total workouts',    check: () => state.totalWorkouts >= 100 },
+  { id: 'time60',    icon: '⏱', name: 'Hour Power',     desc: 'Log 60+ minutes in a session',  check: () => state.history.some(h => h.duration >= 60) },
+  { id: 'xp500',     icon: '🌟', name: 'XP Hoarder',   desc: 'Earn 500 total XP',              check: () => state.xp >= 500    },
+  { id: 'xp2000',    icon: '🎯', name: 'Focused Elite', desc: 'Earn 2000 total XP',             check: () => state.xp >= 2000   },
+  { id: 'plan5',     icon: '📋', name: 'Planner',       desc: 'Add 5 workouts to your planner', check: () => state.workouts.length >= 5 },
+  { id: 'first',     icon: '🎉', name: 'First Step',    desc: 'Complete your first workout',    check: () => state.totalWorkouts >= 1 },
+];
+
+let earnedSet = new Set(JSON.parse(localStorage.getItem('apex_badges') || '[]'));
+
+function checkAchievements() {
+  BADGES.forEach(b => {
+    if (!earnedSet.has(b.id) && b.check()) {
+      earnedSet.add(b.id);
+      localStorage.setItem('apex_badges', JSON.stringify([...earnedSet]));
+      showToast(`🏅 Badge Unlocked: ${b.name}!`, 'success');
+    }
+  });
+  renderBadges();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   6. WORKOUT PLANNER ACTIONS
+   ══════════════════════════════════════════════════════════════ */
+
+function addWorkout() {
+  const nameEl = document.getElementById('workout-name-input');
+  const setsEl = document.getElementById('workout-sets-input');
+  const typeEl = document.getElementById('workout-type-select');
+
+  const name = nameEl.value.trim();
+  if (!name) { nameEl.focus(); showToast('Enter an exercise name', 'info'); return; }
+
+  state.workouts.push({
+    id:   Date.now(),
+    name,
+    sets: setsEl.value.trim() || '',
+    type: typeEl.value,
+    done: false
+  });
+
+  nameEl.value = '';
+  setsEl.value = '';
+  saveState();
+  renderPlanner();
+  checkAchievements();
+  showToast(`"${name}" added to your planner`, 'success');
+}
+
+function toggleWorkout(id) {
+  const w = state.workouts.find(x => x.id === id);
+  if (w) {
+    w.done = !w.done;
+    saveState();
+    renderPlanner();
+  }
+}
+
+function deleteWorkout(id) {
+  state.workouts = state.workouts.filter(x => x.id !== id);
+  saveState();
+  renderPlanner();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   7. RENDER FUNCTIONS
+   ══════════════════════════════════════════════════════════════ */
+
+/** Master render — calls all sub-renders */
+function renderAll() {
+  renderNav();
+  renderLanding();
+  renderDashboard();
+  renderPlanner();
+  renderBadges();
+  renderStats();
+}
+
+/* ── Nav streak counter ─────────────────────────────────────── */
+function renderNav() {
+  document.getElementById('nav-streak-count').textContent = state.streak;
+}
+
+/* ── Landing hero numbers ────────────────────────────────────── */
+function renderLanding() {
+  document.getElementById('hero-workouts').textContent = state.totalWorkouts;
+  document.getElementById('hero-streak').textContent   = state.streak;
+  const hrs = Math.floor(state.totalMinutes / 60);
+  const mins = state.totalMinutes % 60;
+  document.getElementById('hero-time').textContent =
+    hrs > 0 ? `${hrs}h ${mins}m` : `${state.totalMinutes}m`;
+}
+
+/* ── Dashboard ──────────────────────────────────────────────── */
+function renderDashboard() {
+  document.getElementById('dash-streak').textContent = state.streak;
+  document.getElementById('dash-total').textContent  = state.totalWorkouts;
+
+  // Format time nicely
+  const h = Math.floor(state.totalMinutes / 60);
+  const m = state.totalMinutes % 60;
+  document.getElementById('dash-time').textContent = h > 0 ? `${h}h ${m}m` : `${m}m`;
+
+  // XP / Level
+  const lvInfo = getLevelInfo(state.xp);
+  document.getElementById('dash-level').textContent = `Lv ${lvInfo.level}`;
+  document.getElementById('xp-label').textContent   = `Level ${lvInfo.level} — ${lvInfo.name}`;
+  document.getElementById('xp-to-next').textContent = `${lvInfo.xpInLevel} / ${lvInfo.xpNeeded} XP`;
+  document.getElementById('xp-bar').style.width     = `${lvInfo.pct}%`;
+
+  // Greeting
+  const hour = new Date().getHours();
+  const time = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
+  const msgs = {
+    0:  `Good ${time}. Zero-streak? That changes today.`,
+    1:  `Good ${time}. One day down, keep going!`,
+  };
+  const greet = state.streak > 1
+    ? `Good ${time}! 🔥 ${state.streak}-day streak. Don't break it.`
+    : (msgs[state.streak] || `Good ${time}. Train hard.`);
+  document.getElementById('greeting').textContent = greet;
+
+  // Weekly calendar
+  renderCalendar();
+
+  // Recent activity
+  renderRecent();
+
+  // Quick stats
+  renderQuickStats();
+}
+
+/** Build a 7-day week calendar row */
+function renderCalendar() {
+  const grid  = document.getElementById('calendar-grid');
+  const days  = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const today = todayStr();
+  const start = weekStart();
+  grid.innerHTML = '';
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const dStr = d.toISOString().slice(0, 10);
+    const isToday = dStr === today;
+    const isDone  = state.completedDates.includes(dStr);
+
+    const cell = document.createElement('div');
+    cell.className = 'cal-day' + (isDone ? ' completed' : '') + (isToday ? ' today' : '');
+    cell.innerHTML = `
+      <span class="cal-day-name">${days[i]}</span>
+      <span class="cal-day-dot">${isDone ? '✓' : d.getDate()}</span>
+    `;
+    grid.appendChild(cell);
+  }
+}
+
+/** Recent workout history */
+function renderRecent() {
+  const el = document.getElementById('recent-list');
+  if (!state.history.length) {
+    el.innerHTML = `<div style="color:var(--muted);font-size:.85rem">No workouts logged yet. Hit Start above!</div>`;
+    return;
+  }
+  el.innerHTML = state.history.slice(0, 5).map(h => `
+    <div style="display:flex;justify-content:space-between;align-items:center;
+      padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);">
+      <div>
+        <div style="font-size:.85rem;font-weight:600">${h.date}</div>
+        <div style="font-size:.75rem;color:var(--muted)">${h.duration} min</div>
+      </div>
+      <div style="font-size:.8rem;color:var(--green);font-family:var(--mono)">+${h.xpGained} XP</div>
+    </div>
+  `).join('');
+}
+
+/** Quick summary stats card */
+function renderQuickStats() {
+  const el = document.getElementById('quick-stats');
+  const lvInfo = getLevelInfo(state.xp);
+  const avg = state.totalWorkouts > 0
+    ? Math.round(state.totalMinutes / state.totalWorkouts) : 0;
+
+  el.innerHTML = [
+    ['Total XP', `${state.xp} XP`, 'var(--green)'],
+    ['Avg Session', `${avg} min`, 'var(--text)'],
+    ['Level', `${lvInfo.name}`, '#60b0ff'],
+    ['Badges', `${earnedSet.size} / ${BADGES.length}`, 'var(--gold)'],
+  ].map(([label, val, color]) => `
+    <div style="display:flex;justify-content:space-between;padding:10px 0;
+      border-bottom:1px solid var(--border)">
+      <span style="font-size:.85rem;color:var(--muted)">${label}</span>
+      <span style="font-size:.85rem;font-weight:600;color:${color}">${val}</span>
+    </div>
+  `).join('');
+}
+
+/* ── Planner ────────────────────────────────────────────────── */
+function renderPlanner() {
+  const list = document.getElementById('workout-list');
+  if (!state.workouts.length) {
+    list.innerHTML = `
+      <div class="empty-state glass">
+        <div class="empty-icon">📋</div>
+        <div class="empty-text">No exercises yet. Add your first one above.</div>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = state.workouts.map(w => `
+    <div class="workout-item glass ${w.done ? 'done' : ''}">
+      <button class="workout-check ${w.done ? 'checked' : ''}"
+        onclick="toggleWorkout(${w.id})" aria-label="Mark complete">
+        ${w.done ? '✓' : ''}
+      </button>
+      <div class="workout-info">
+        <div class="workout-name">${escHtml(w.name)}</div>
+        <div class="workout-meta">${w.sets ? escHtml(w.sets) : 'No sets specified'}</div>
+      </div>
+      <span class="workout-tag ${w.type}">${capitalize(w.type)}</span>
+      <button class="workout-delete" onclick="deleteWorkout(${w.id})" title="Remove">✕</button>
+    </div>
+  `).join('');
+}
+
+/* ── Badges ─────────────────────────────────────────────────── */
+function renderBadges() {
+  const grid = document.getElementById('badge-grid');
+  grid.innerHTML = BADGES.map(b => {
+    const earned = earnedSet.has(b.id);
+    return `
+      <div class="badge-card glass ${earned ? '' : 'locked'}">
+        ${earned ? '<span class="badge-earned">Earned</span>' : ''}
+        <span class="badge-icon">${b.icon}</span>
+        <div class="badge-name">${b.name}</div>
+        <div class="badge-desc">${b.desc}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ── Statistics ─────────────────────────────────────────────── */
+function renderStats() {
+  renderStatsBreakdown();
+  renderStatsGoals();
+  renderWeeklyChart();
+}
+
+function renderStatsBreakdown() {
+  const el = document.getElementById('stats-breakdown');
+  const types = {};
+  state.workouts.forEach(w => {
+    types[w.type] = (types[w.type] || 0) + 1;
+  });
+
+  const total = state.workouts.length || 1;
+  const fills = { strength:'fill-blue', cardio:'fill-orange', hiit:'fill-purple', yoga:'fill-green', flexibility:'fill-gold' };
+
+  if (!state.workouts.length) {
+    el.innerHTML = `<p style="color:var(--muted);font-size:.85rem">Add workouts in the Planner to see breakdown.</p>`;
+    return;
+  }
+
+  el.innerHTML = Object.entries(types).map(([type, count]) => `
+    <div class="stat-row">
+      <span class="stat-row-label">${capitalize(type)}</span>
+      <div class="stat-row-bar">
+        <div class="stat-row-fill ${fills[type] || 'fill-green'}" style="width:${(count/total*100).toFixed(0)}%"></div>
+      </div>
+      <span class="stat-row-val">${count}</span>
+    </div>
+  `).join('');
+}
+
+function renderStatsGoals() {
+  const el = document.getElementById('stats-goals');
+  const goals = [
+    { label: 'Streak Goal (30d)', val: Math.min(100, (state.streak / 30) * 100), display: `${state.streak} / 30`, fill: 'fill-green' },
+    { label: 'Workouts (50)',     val: Math.min(100, (state.totalWorkouts / 50) * 100),  display: `${state.totalWorkouts} / 50`,  fill: 'fill-blue' },
+    { label: 'Minutes (1000)',    val: Math.min(100, (state.totalMinutes / 1000) * 100), display: `${state.totalMinutes} / 1000`, fill: 'fill-orange' },
+    { label: 'XP (2000)',         val: Math.min(100, (state.xp / 2000) * 100),            display: `${state.xp} / 2000`,           fill: 'fill-purple' },
+  ];
+
+  el.innerHTML = goals.map(g => `
+    <div class="stat-row">
+      <span class="stat-row-label">${g.label}</span>
+      <div class="stat-row-bar">
+        <div class="stat-row-fill ${g.fill}" style="width:${g.val.toFixed(0)}%"></div>
+      </div>
+      <span class="stat-row-val" style="min-width:70px">${g.display}</span>
+    </div>
+  `).join('');
+}
+
+function renderWeeklyChart() {
+  const el  = document.getElementById('weekly-chart');
+  const days = ['M','T','W','T','F','S','S'];
+  const start = weekStart();
+
+  // Count workouts per day this week
+  const counts = Array.from({length:7}, (_,i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const dStr = d.toISOString().slice(0, 10);
+    return state.completedDates.includes(dStr) ? 1 : 0;
+  });
+
+  const max = Math.max(...counts, 1);
+  el.innerHTML = counts.map((c, i) => {
+    const h = Math.max(8, (c / max) * 100);
+    return `
+      <div class="chart-bar-wrap">
+        <div class="chart-bar ${c > 0 ? 'active' : ''}" style="height:${h}px"></div>
+        <span class="chart-bar-label">${days[i]}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   8. PAGE NAVIGATION
+   ══════════════════════════════════════════════════════════════ */
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-links button').forEach(b => b.classList.remove('active'));
+
+  const page = document.getElementById('page-' + name);
+  const btn  = document.getElementById('nav-' + name);
+  if (page) page.classList.add('active');
+  if (btn)  btn.classList.add('active');
+
+  // Re-trigger fade-up animations
+  page?.querySelectorAll('.fade-up').forEach(el => {
+    el.style.animation = 'none';
+    void el.offsetHeight;
+    el.style.animation = '';
+  });
+
+  // Animate stats bars when stats page opens
+  if (name === 'stats') {
+    setTimeout(() => {
+      document.querySelectorAll('.stat-row-fill').forEach(el => {
+        const w = el.style.width;
+        el.style.width = '0%';
+        setTimeout(() => { el.style.width = w; }, 50);
+      });
+    }, 80);
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ══════════════════════════════════════════════════════════════
+   9. TOAST
+   ══════════════════════════════════════════════════════════════ */
+
+function showToast(msg, type = 'info') {
+  const icons = { success: '✅', info: 'ℹ️' };
+  const container = document.getElementById('toast-container');
+
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<span class="toast-icon">${icons[type]}</span>${escHtml(msg)}`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add('removing');
+    toast.addEventListener('animationend', () => toast.remove(), {once:true});
+  }, 3500);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   10. UTILITIES
+   ══════════════════════════════════════════════════════════════ */
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function capitalize(str) {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+/** Handle Enter key in planner inputs */
+document.getElementById('workout-name-input')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') addWorkout();
+});
+
+/* ══════════════════════════════════════════════════════════════
+   11. INIT
+   ══════════════════════════════════════════════════════════════ */
+
+// Set active nav on load
+document.getElementById('nav-landing').classList.add('active');
+
+// Full render on startup
+renderAll();
+
+// Check for missed day on load (streak reset)
+(function checkMissedDay() {
+  const last = state.lastWorkoutDate;
+  if (!last) return;
+  const yesterday = dateOffset(-1);
+  const today     = todayStr();
+  // If last workout was before yesterday, streak is broken
+  if (last < yesterday && last !== today) {
+    state.streak = 0;
+    saveState();
+    renderNav();
+    renderDashboard();
+  }
+})();
+
+</script>
+</body>
+</html>
